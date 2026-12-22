@@ -1,5 +1,6 @@
-// Claude Code and Codex: the skill notices which one is running it, and the map remembers, so its
-// Ask bar and "Fix with …" prompts name the right one. Only Claude Code gets the CLAUDE.local.md note.
+// Claude Code, Codex, DeepSeek Harness and Antigravity: the skill notices which one is running it, and
+// the map remembers, so its Ask bar and "Fix with …" prompts name the right one. Only Claude Code gets
+// the CLAUDE.local.md note.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,10 +16,23 @@ test('Codex is recognised by the variables it sets for every command', () => {
   assert.equal(detectAgent({}, { CLAUDECODE: '1' }), 'claude');
 });
 
+test('DeepSeek Harness and Antigravity are recognised by the variables they set for every command', () => {
+  assert.equal(detectAgent({}, { DSH_SESSION_ID: 'abc' }), 'dsh');
+  assert.equal(detectAgent({}, { ANTIGRAVITY_AGENT: '1' }), 'antigravity');
+  // DSH's per-session marker is stronger when one agent was started from the other's shell
+  assert.equal(detectAgent({}, { DSH_SESSION_ID: 'abc', ANTIGRAVITY_AGENT: '1' }), 'dsh');
+  // Codex's own variables still win when both are inherited from an outer session
+  assert.equal(detectAgent({}, { CODEX_THREAD_ID: 'abc', DSH_SESSION_ID: 'abc' }), 'codex');
+});
+
 test('--agent and FLOORPLAN_AGENT override the guess, and nonsense is ignored', () => {
   assert.equal(detectAgent({ agent: 'codex' }, {}), 'codex');
   assert.equal(detectAgent({ agent: 'Claude' }, { CODEX_THREAD_ID: 'abc' }), 'claude');
   assert.equal(detectAgent({}, { FLOORPLAN_AGENT: 'codex' }), 'codex');
+  assert.equal(detectAgent({ agent: 'dsh' }, { ANTIGRAVITY_AGENT: '1' }), 'dsh');
+  assert.equal(detectAgent({ agent: 'antigravity' }, { DSH_SESSION_ID: 'abc' }), 'antigravity');
+  assert.equal(detectAgent({}, { FLOORPLAN_AGENT: 'dsh' }), 'dsh');
+  assert.equal(detectAgent({}, { FLOORPLAN_AGENT: 'antigravity' }), 'antigravity');
   assert.equal(detectAgent({ agent: 'gpt' }, { CODEX_THREAD_ID: 'abc' }), 'codex');
 });
 
@@ -32,6 +46,20 @@ test('a map built under Codex records it, and leaves the project notes alone', (
     assert.ok(!fs.existsSync(path.join(root, 'CLAUDE.local.md')), 'no CLAUDE.local.md');
     assert.ok(!fs.existsSync(path.join(root, 'AGENTS.md')), 'no AGENTS.md');
   } finally { cleanup(root); }
+});
+
+test('maps built under DeepSeek Harness and Antigravity record them, and leave the project notes alone', () => {
+  for (const [agent, label] of [['dsh', 'DeepSeek Harness'], ['antigravity', 'Antigravity']]) {
+    const root = shopApp();
+    try {
+      run('scan.mjs', root);
+      const out = run('build.mjs', root, '--agent', agent);
+      assert.equal(readGraph(root).meta.agent, agent);
+      assert.match(out, new RegExp(`AGENT {2}${label}`));
+      assert.ok(!fs.existsSync(path.join(root, 'CLAUDE.local.md')), 'no CLAUDE.local.md');
+      assert.ok(!fs.existsSync(path.join(root, 'AGENTS.md')), 'no AGENTS.md');
+    } finally { cleanup(root); }
+  }
 });
 
 test('a map built under Claude Code records it, and adds the CLAUDE.local.md note only when asked', () => {
@@ -82,6 +110,11 @@ test("open.mjs names the program that answers questions, even when another one a
   // a wrapper installed as `claude` says what it is in its --version
   assert.equal(cliLabel('claude', 'devin 3000.11.238'), 'devin, found as the claude command');
   assert.equal(cliLabel('codex', 'othertool v1.2.0'), 'othertool, found as the codex command');
+  assert.equal(cliLabel('dsh', '0.2.1-rc.5'), 'the DeepSeek Harness CLI');
+  assert.equal(cliLabel('dsh', 'dsh 0.2.1'), 'the DeepSeek Harness CLI');
+  assert.equal(cliLabel('antigravity', '1.5.30'), 'the Antigravity CLI');
+  assert.equal(cliLabel('antigravity', 'agy 1.5.30'), 'the Antigravity CLI');
+  assert.equal(cliLabel('antigravity', 'othertool v1.2.0'), 'othertool, found as the agy command');
   // text that isn't a program and its version leaves the usual name
   assert.equal(cliLabel('claude', 'unknown'), 'the Claude Code CLI');
 });

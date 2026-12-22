@@ -2,17 +2,21 @@
 
 Prefer to watch? The [walkthrough video](https://youtu.be/NTUUzC7L_NQ) covers installing Floorplan and touring a finished map.
 
-Floorplan works in **Claude Code** and in **Codex**. Making and using a map is the same in both; only installing differs. This guide shows Claude Code, and [Floorplan in Codex](codex.md) has the Codex steps.
+Floorplan works in **Claude Code**, **Codex**, **DeepSeek Harness** and **Antigravity**. Making and using a map is the same in all four; only installing differs. This guide shows Claude Code, and [Floorplan in Codex](codex.md), [Floorplan in DeepSeek Harness](dsh.md) and [Floorplan in Antigravity](antigravity.md) have the other steps.
 
 ## What you need
 
-- **Claude Code** (the Code tab in the Claude desktop app, or the Claude Code CLI in a terminal), or **Codex** (the app or the CLI, signed in with ChatGPT).
+- **Claude Code** (the Code tab in the Claude desktop app, or the Claude Code CLI in a terminal), **Codex** (the app or the CLI, signed in with ChatGPT), **DeepSeek Harness**, or **Antigravity**.
 - **[Node.js](https://nodejs.org) 18 or newer.** Floorplan's scripts run on it. Check with `node --version`.
-- **With Claude Code, recommended: the [Claude Code CLI](https://code.claude.com/docs/en/overview)**, even if you mainly use the desktop app. With it, the map's Ask bar can read your actual code when answering questions. Codex needs nothing extra: its app includes what the Ask bar uses.
+- **For the map's Ask bar, an agent CLI:** recommended the [Claude Code CLI](https://code.claude.com/docs/en/overview) even if you mainly use the desktop app; Codex's app includes what it uses. DeepSeek Harness needs its `dsh` CLI, and Antigravity needs the `agy` CLI (signed in once). With it, the map's Ask bar can read your actual code when answering questions.
 
 ## Install
 
 **In Codex**, open **Plugins → Add a marketplace**, enter `haydenschmitty/floorplan`, and install Floorplan. Details in [Floorplan in Codex](codex.md#install).
+
+**In DeepSeek Harness**, link or copy this repository's `skills/floorplan` folder into `~/.dsh/skills/floorplan` or the shared `~/.agents/skills/floorplan`. Details in [Floorplan in DeepSeek Harness](dsh.md#install).
+
+**In Antigravity**, install the plugin with `agy plugin install https://github.com/haydenschmitty/floorplan`, or link the skill into `.agents/skills/floorplan`. Details in [Floorplan in Antigravity](antigravity.md#install).
 
 **In Claude Code**, run these once, in any terminal:
 
@@ -29,7 +33,7 @@ The first command adds this repository as a plugin source. The second installs F
 
 ## Make your first map
 
-1. **Open your project.** In the Claude desktop app's Code tab, choose your project's folder in the row under the prompt box before sending your first message. In the Codex app, open the project's folder. In a terminal, run `claude` or `codex` from the project folder.
+1. **Open your project.** In the Claude desktop app's Code tab, choose your project's folder in the row under the prompt box before sending your first message. In the Codex app, open the project's folder. In a terminal, run `claude`, `codex`, `dsh` or `agy` from the project folder.
 
    If your app is split across several repos (say `web/` and `api/` side by side), open the folder that contains them all. Floorplan maps them together and connects the requests between them.
 
@@ -37,11 +41,11 @@ The first command adds this repository as a plugin source. The second installs F
 
    > Make me a floorplan of this app.
 
-   In Claude Code you can also pick **floorplan** from the **/** menu, or type `/floorplan:floorplan`. In Codex, type `$floorplan`.
+   In Claude Code you can also pick **floorplan** from the **/** menu, or type `/floorplan:floorplan`. In Codex, type `$floorplan`. In DeepSeek Harness and Antigravity, type `/floorplan`.
 
 3. **Let it work.** This is what happens:
    - A scan lists every file, import, endpoint and web request. This takes seconds and costs no tokens.
-   - Claude or Codex reads your READMEs, setup files and entry points, then decides the main parts of your app and what each one is for.
+   - Your agent reads your READMEs, setup files and entry points, then decides the main parts of your app and what each one is for.
    - It writes a plain-English name and a one-line description for every file and endpoint. In Claude Code, projects with more than about 150 files are split across parallel helpers.
    - The map is built and checked: connections, Health issues and screens.
 
@@ -65,14 +69,14 @@ Everything above is about Floorplan's main job: mapping code that already exists
 
 > Here's my PRD. Make me a floorplan of what we'd need to build.
 
-You get a **blueprint**: the same map, with every part, file, endpoint and screen the app would need, how they connect, and the outside services they rely on. Its cards have dashed outlines so you can tell it's a plan. The reply names the stack Claude or Codex chose, what it assumed, and the questions your PRD leaves open.
+You get a **blueprint**: the same map, with every part, file, endpoint and screen the app would need, how they connect, and the outside services they rely on. Its cards have dashed outlines so you can tell it's a plan. The reply names the stack your agent chose, what it assumed, and the questions your PRD leaves open.
 
 On the map:
 - **Review** lists what the plan still has to decide, like endpoints anyone could use or open questions. **Resolve on the map** settles one: for a question, you just type your answer.
 - Switch the Ask bar to **Change** to shape the plan ("also plan out refunds"). The map redraws with what changed highlighted, and **Undo** puts it back.
-- Each part has **Build this with Claude** (or Codex), a ready request to build just that part.
+- Each part has **Build this with …** for the agent that built the map (Claude, Codex, DeepSeek Harness or Antigravity), a ready request to build just that part.
 
-Once the code exists, ask Claude or Codex to "map the real code now", and the blueprint becomes a normal map. See [Blueprints](how-it-works.md#blueprints) for how it works.
+Once the code exists, ask your agent to "map the real code now", and the blueprint becomes a normal map. See [Blueprints](how-it-works.md#blueprints) for how it works.
 
 ## Open the map yourself
 

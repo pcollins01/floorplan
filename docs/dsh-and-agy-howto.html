@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A practical guide to running Floorplan from DeepSeek Harness and the Antigravity CLI, including setup, installation, the Ask bar, troubleshooting and keeping the local fork in sync.">
+<title>Floorplan with DeepSeek Harness and Antigravity</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f5bd8'/%3E%3Cpath d='M9 8h14v16H9zM9 16h14M16 8v8' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #eaf1fa;
+    --paper: #fbfdff;
+    --surface: #f2f7fe;
+    --ink: #12213a;
+    --ink-2: #31435f;
+    --muted: #5a6b85;
+    --line: #d7e1ef;
+    --line-strong: #b8c8dd;
+    --accent: #1f5bd8;
+    --accent-soft: #e8efff;
+    --teal: #0b766f;
+    --amber: #945a08;
+    --green: #17704a;
+    --code-bg: #0e1b2e;
+    --code-head: #091525;
+    --code-ink: #e7eefc;
+    --code-muted: #aabbd7;
+    --radius: 12px;
+    --shadow: 0 22px 60px rgba(18, 33, 58, 0.1);
+    --font-body: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "Cascadia Code", "Cascadia Mono", ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --text-display: clamp(2.35rem, 4.6vw, 3.8rem);
+    --text-h2: 1.5rem;
+    --text-body: 1rem;
+    --text-small: 0.875rem;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(31, 91, 216, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(31, 91, 216, 0.055) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-attachment: fixed;
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.65;
+    color-scheme: light;
+  }
+
+  ::selection { background: var(--accent-soft); }
+
+  a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+
+  a:hover { color: #1644aa; }
+
+  :focus-visible {
+    outline: 3px solid rgba(31, 91, 216, 0.45);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+  }
+
+  p code, li code, td code, dd code {
+    background: rgba(18, 33, 58, 0.055);
+    border: 1px solid rgba(18, 33, 58, 0.07);
+    border-radius: 5px;
+    padding: 1px 5px;
+    color: var(--ink);
+  }
+
+  h1, h2, h3, h4 { color: var(--ink); }
+
+  h1 {
+    margin: 0;
+    font-size: var(--text-display);
+    line-height: 1.02;
+    letter-spacing: -0.045em;
+    font-weight: 800;
+    text-wrap: balance;
+  }
+
+  h2 {
+    margin: 3.3rem 0 0.9rem;
+    font-size: var(--text-h2);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    font-weight: 780;
+    text-wrap: balance;
+  }
+
+  h3 {
+    margin: 1.7rem 0 0.45rem;
+    font-size: var(--text-body);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    font-weight: 700;
+  }
+
+  p { max-width: 68ch; margin: 0 0 1rem; color: var(--ink-2); }
+
+  .lead { max-width: 62ch; margin: 1.25rem 0 2.4rem; color: var(--muted); }
+
+  ul, ol { max-width: 68ch; margin: 0.7rem 0 1.2rem; padding-left: 1.35rem; color: var(--ink-2); }
+
+  li { margin: 0.45rem 0; }
+
+  strong { color: var(--ink); font-weight: 650; }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap; border: 0;
+  }
+
+  .skip-link {
+    position: fixed;
+    z-index: 100;
+    top: 12px; left: 12px;
+    padding: 10px 14px;
+    color: #fff;
+    background: var(--accent);
+    border-radius: 6px;
+    transform: translateY(-160%);
+    transition: transform 160ms var(--ease);
+  }
+
+  .skip-link:focus { transform: translateY(0); }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 242px minmax(0, 1fr);
+    gap: 34px;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: 34px 24px 72px;
+  }
+
+  .rail {
+    position: sticky;
+    top: 34px;
+    align-self: start;
+    max-height: calc(100vh - 68px);
+    overflow-y: auto;
+    padding: 3px 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .brand:hover { color: var(--ink); }
+
+  .brand-mark { width: 30px; height: 30px; flex: none; }
+
+  .rail-note {
+    max-width: 21ch;
+    margin: 10px 0 22px;
+    color: var(--muted);
+    font-size: var(--text-small);
+    line-height: 1.45;
+  }
+
+  .toc {
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--line);
+  }
+
+  .toc a {
+    display: block;
+    margin-left: -1px;
+    padding: 6px 0 6px 14px;
+    border-left: 2px solid transparent;
+    color: var(--muted);
+    font-size: var(--text-small);
+    line-height: 1.4;
+    text-decoration: none;
+    transition: color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+
+  .toc a:hover { color: var(--ink); }
+
+  .toc a.is-active {
+    border-left-color: var(--accent);
+    color: var(--accent);
+    font-weight: 650;
+  }
+
+  .rail-foot {
+    max-width: 18ch;
+    margin: 26px 0 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+    line-height: 1.5;
+  }
+
+  .rail-foot time { display: block; color: var(--ink-2); }
+
+  .sheet {
+    min-width: 0;
+    padding: 56px 64px 58px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .sheet > :first-child { margin-top: 0; }
+
+  section { scroll-margin-top: 24px; }
+
+  section + section { margin-top: 0; }
+
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px;
+    margin: 0.4rem 0 1.2rem;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .quick-grid h3 { margin-top: 0; }
+
+  .quick-grid p:last-child { margin-bottom: 0; }
+
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    list-style: decimal;
+  }
+
+  .flow li {
+    margin: 0;
+    padding: 1.2rem 1.2rem 0 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    line-height: 1.55;
+  }
+
+  .flow li::marker { color: var(--accent); font-weight: 700; }
+
+  .flow strong { display: block; margin-bottom: 0.2rem; font-size: var(--text-body); }
+
+  .flow span { display: block; }
+
+  .facts {
+    width: 100%;
+    margin: 1.1rem 0 1.2rem;
+    border-collapse: collapse;
+    font-size: var(--text-small);
+    line-height: 1.5;
+  }
+
+  .facts th, .facts td {
+    padding: 0.7rem 0.6rem 0.7rem 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .facts th {
+    width: 34%;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .facts tr:first-child td, .facts tr:first-child th { padding-top: 0; }
+
+  .facts tr:last-child td, .facts tr:last-child th { border-bottom: 0; }
+
+  .note {
+    max-width: 68ch;
+    margin: 1.25rem 0;
+    padding: 0.85rem 1rem;
+    border-left: 3px solid var(--amber);
+    border-radius: 0 8px 8px 0;
+    background: #fff8ec;
+    color: var(--ink-2);
+    font-size: var(--text-small);
+  }
+
+  .note strong { color: var(--ink); }
+
+  .code-block {
+    margin: 0.9rem 0 1.4rem;
+    overflow: hidden;
+    border: 1px solid #1b3354;
+    border-radius: 10px;
+    background: var(--code-bg);
+    color: var(--code-ink);
+  }
+
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 38px;
+    padding: 5px 10px 5px 16px;
+    background: var(--code-head);
+    color: var(--code-muted);
+    font-size: var(--text-small);
+  }
+
+  .code-head span { color: var(--code-muted); }
+
+  .copy-btn {
+    appearance: none;
+    border: 1px solid rgba(207, 224, 255, 0.28);
+    border-radius: 5px;
+    background: transparent;
+    color: #d5e4ff;
+    padding: 4px 9px;
+    font: inherit;
+    font-size: var(--text-small);
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background 160ms var(--ease), border-color 160ms var(--ease);
+  }
+
+  .copy-btn:hover { background: rgba(207, 224, 255, 0.1); border-color: rgba(207, 224, 255, 0.5); }
+
+  .copy-btn:focus-visible { outline-color: #9fc2ff; }
+
+  .code-block pre {
+    margin: 0;
+    padding: 13px 16px 15px;
+    overflow-x: auto;
+    font-size: var(--text-small);
+    line-height: 1.65;
+  }
+
+  .code-block code { color: inherit; white-space: pre; }
+
+  .steps { counter-reset: step; }
+
+  .steps > li { margin-bottom: 1.1rem; }
+
+  .steps > li > p { margin-bottom: 0.55rem; }
+
+  .trouble h3 { margin-top: 1.35rem; }
+
+  .trouble p { margin-bottom: 0.65rem; }
+
+  .check-wrap {
+    margin-top: 1.2rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .progress-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-bottom: 1.1rem;
+    font-size: var(--text-small);
+  }
+
+  #check-progress { color: var(--ink-2); font-weight: 650; }
+
+  .progress {
+    flex: 1 1 220px;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--line);
+  }
+
+  #check-fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width 220ms var(--ease);
+  }
+
+  .text-btn {
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--text-small);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    cursor: pointer;
+  }
+
+  .text-btn:hover { color: var(--ink); }
+
+  .check-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+
+  legend { margin-bottom: 0.35rem; color: var(--ink); font-weight: 700; font-size: var(--text-body); }
+
+  .check-fields label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-2);
+    font-size: var(--text-small);
+    line-height: 1.5;
+    cursor: pointer;
+  }
+
+  .check-fields label:last-of-type { border-bottom: 0; }
+
+  .check-fields input {
+    width: 17px;
+    height: 17px;
+    margin: 2px 0 0;
+    flex: none;
+    accent-color: var(--accent);
+  }
+
+  .check-note { margin: 0.6rem 0 0; color: var(--muted); font-size: var(--text-small); }
+
+  .ref-list { max-width: none; }
+
+  .ref-list li { margin: 0.6rem 0; }
+
+  .page-footer {
+    margin-top: 3.4rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: var(--text-small);
+    line-height: 1.55;
+  }
+
+  .page-footer p { max-width: 68ch; margin: 0 0 0.35rem; color: inherit; }
+
+  .page-footer a { color: inherit; }
+
+  .page-footer a:hover { color: var(--accent); }
+
+  @media (max-width: 1020px) {
+    .shell { grid-template-columns: 210px minmax(0, 1fr); gap: 24px; padding: 26px 18px 52px; }
+    .sheet { padding: 44px 40px 46px; }
+    .quick-grid { gap: 22px; }
+  }
+
+  @media (max-width: 860px) {
+    .shell { display: block; padding: 18px 14px 34px; }
+    .rail { position: static; max-height: none; overflow: visible; padding: 10px 4px 18px; }
+    .rail-note { max-width: 34ch; margin: 10px 0 14px; }
+    .toc {
+      flex-direction: row;
+      gap: 2px;
+      margin: 0 -4px 0;
+      padding: 0 0 4px;
+      overflow-x: auto;
+      border-left: 0;
+    }
+    .toc a {
+      flex: 0 0 auto;
+      margin: 0;
+      padding: 7px 10px;
+      border-left: 0;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+    }
+    .toc a.is-active { border-bottom-color: var(--accent); }
+    .rail-foot { margin: 14px 0 0; max-width: none; }
+    .sheet { padding: 30px 22px 34px; border-radius: 14px; }
+    h1 { font-size: clamp(2.2rem, 8vw, 3rem); }
+    h2 { margin-top: 2.7rem; }
+    .quick-grid, .check-fields { grid-template-columns: 1fr; }
+    .quick-grid { gap: 18px; }
+    .flow { grid-template-columns: 1fr; }
+    .flow li { padding: 0.9rem 0 0; }
+    .flow li:last-child { padding-bottom: 0; }
+    .facts th { width: 38%; }
+  }
+
+  @media (max-width: 540px) {
+    .sheet { padding: 26px 17px 30px; border-radius: 12px; }
+    .brand { font-size: 1.25rem; }
+    .flow li { padding-right: 0; }
+    .code-head { padding-left: 12px; }
+    .code-block pre { padding-left: 12px; padding-right: 12px; }
+    .progress-row { align-items: flex-start; }
+    .progress { flex-basis: 100%; order: 3; }
+    .text-btn { margin-left: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+  @media print {
+    body { background: #fff; }
+    .rail, .skip-link, .copy-btn, .check-actions, #copy-live { display: none !important; }
+    .shell { display: block; max-width: none; padding: 0; }
+    .sheet { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+    a { color: inherit; }
+    .code-block { break-inside: avoid; }
+    .quick-grid, .flow, .check-fields { grid-template-columns: 1fr; }
+    .flow li { padding-right: 0; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="rail" aria-label="Guide navigation">
+    <a class="brand" href="../README.md" title="Open the Floorplan README">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2.5" y="2.5" width="27" height="27" rx="7" fill="var(--accent)"/>
+        <path d="M9.5 8.5h13v15h-13zM9.5 16h13M16 8.5v7.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      <span>Floorplan</span>
+    </a>
+    <p class="rail-note">A field guide for DeepSeek Harness and the Antigravity CLI.</p>
+    <nav class="toc" aria-label="On this page">
+      <a href="#quick">Quick start</a>
+      <a href="#setup">Setup and install</a>
+      <a href="#dsh">DeepSeek Harness</a>
+      <a href="#antigravity">Antigravity CLI</a>
+      <a href="#ask">Ask bar and server</a>
+      <a href="#trouble">Troubleshooting</a>
+      <a href="#sync">Sync and updates</a>
+      <a href="#checklist">Run checklist</a>
+      <a href="#reference">Reference</a>
+    </nav>
+    <p class="rail-foot">Last checked<time datetime="2026-12-14">14 December 2026</time></p>
+  </aside>
+
+  <main class="sheet" id="main">
+    <h1>Run Floorplan from DeepSeek Harness and Antigravity</h1>
+    <p class="lead">A practical guide for the local Floorplan fork at <code>C:\dev\floorplan</code>. It covers the setup already on this machine, running a map from DeepSeek Harness and the Antigravity CLI, installing the integrations from scratch, the Ask bar, troubleshooting, and keeping the installed copies in sync.</p>
+
+    <section id="quick">
+      <h2>Quick start</h2>
+      <div class="quick-grid">
+        <div>
+          <h3>DeepSeek Harness</h3>
+          <p>Start a new DSH session in <code>C:\dev\health-platform</code>, then run <code>/floorplan</code> or ask for a floorplan. If you are already in the <code>C:\dev</code> session, send <code>/floorplan C:\dev\health-platform</code> so the whole workspace is not mapped.</p>
+        </div>
+        <div>
+          <h3>Antigravity CLI</h3>
+          <p>From <code>C:\dev\crypto-bot-platform</code>, run <code>agy</code>, start a new chat, then run <code>/floorplan</code> or ask for a floorplan.</p>
+        </div>
+      </div>
+      <p>Approve the node commands when asked. The skill writes the map to the project's <code>floorplan\</code> folder and opens it in your browser.</p>
+
+      <h3>What happens during a run</h3>
+      <ol class="flow">
+        <li><strong>Open the project</strong><span>Start DSH in <code>C:\dev\health-platform</code>, or run <code>agy</code> in <code>C:\dev\crypto-bot-platform</code>.</span></li>
+        <li><strong>Ask for the map</strong><span>Type <code>/floorplan</code> or ask for a floorplan in plain words.</span></li>
+        <li><strong>Let the skill work</strong><span>The agent follows the skill, scans the code, writes the map data, and builds the page.</span></li>
+        <li><strong>Use the Ask bar</strong><span>Ask about the code from the map. The answer uses the same agent that built it.</span></li>
+      </ol>
+    </section>
+
+    <section id="setup">
+      <h2>Setup and install</h2>
+      <p>This is the state of the machine when the guide was written. The DSH skill and the Antigravity plugin are already installed, so you can go straight to the project sections.</p>
+      <p>The upstream repository does not include the DSH and Antigravity work yet. Install this local fork until the changes are merged upstream.</p>
+      <table class="facts">
+        <tbody>
+          <tr><th scope="row">Local fork</th><td><code>C:\dev\floorplan</code> (version 0.12.0)</td></tr>
+          <tr><th scope="row">DSH skill</th><td><code>C:\Users\Patrick Collins\.dsh\skills\floorplan</code> (a copy)</td></tr>
+          <tr><th scope="row">Antigravity plugin</th><td><code>C:\Users\Patrick Collins\.gemini\config\plugins\floorplan</code> (enabled, skill <code>floorplan</code>)</td></tr>
+          <tr><th scope="row">Agent CLIs</th><td>DSH <code>0.2.1-rc.5</code> and <code>agy</code> <code>1.5.30</code></td></tr>
+          <tr><th scope="row">Node.js</th><td><code>24.19.0</code> (Floorplan supports Node 18 and newer)</td></tr>
+        </tbody>
+      </table>
+      <p>Verified on this machine on 14 December 2026: both Ask engines answered a real map question and a follow-up, and the full test suite passed 493 of 493 tests.</p>
+
+      <p>On a new machine, install Node.js 18 or newer and both CLI tools, sign in to each once, then run the install steps below.</p>
+      <h3>Install or refresh the DSH skill</h3>
+      <p>DSH loads a skill from <code>&lt;project&gt;/.dsh/skills/floorplan</code> or <code>%USERPROFILE%\.dsh\skills\floorplan</code>. The current setup uses the user-level folder. This command replaces the installed copy with the checkout:</p>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy DSH install command">Copy</button></div>
+        <pre><code>$src = 'C:\dev\floorplan\skills\floorplan'
+$dest = Join-Path $env:USERPROFILE '.dsh\skills\floorplan'
+New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
+Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item $src $dest -Recurse</code></pre>
+      </div>
+      <p>Start a new DSH session after copying. Windows requires elevation to create directory symlinks, so this setup uses a copy. The <code>Remove-Item</code> line replaces that copy; if you chose a link instead, remove the link itself and not its target. If you want other agents to share the skill, you can also copy or link it under <code>%USERPROFILE%\.agents\skills\floorplan</code>; the Antigravity plugin already supplies its own copy.</p>
+
+      <h3>Install or refresh the Antigravity plugin</h3>
+      <p>The repository carries an Antigravity plugin manifest at <code>.antigravity-plugin/plugin.json</code> and the skill at <code>skills/floorplan</code>. Validate it, then install the local checkout:</p>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy Antigravity install command">Copy</button></div>
+        <pre><code>agy plugin validate C:\dev\floorplan
+agy plugin install C:\dev\floorplan
+agy plugin list --json</code></pre>
+      </div>
+      <p>The plugin installs to <code>C:\Users\Patrick Collins\.gemini\config\plugins\floorplan</code>. If the list shows it disabled, run <code>agy plugin enable floorplan</code>. To remove it, run <code>agy plugin uninstall floorplan</code>. If you later publish the fork, use its Git URL in place of <code>C:\dev\floorplan</code>.</p>
+    </section>
+
+    <section id="dsh">
+      <h2>DeepSeek Harness: map health-platform</h2>
+      <p>Use DSH for the <code>C:\dev\health-platform</code> map. The skill is installed, so no setup is needed inside the project.</p>
+      <ol class="steps">
+        <li>
+          <p><strong>Open the project.</strong> Start a new DSH session with <code>C:\dev\health-platform</code> as its workspace. In the DSH Web UI, set the session workspace to that folder. From a terminal, launch DSH from that folder.</p>
+          <p class="note"><strong>Already in the <code>C:\dev</code> session?</strong> Send <code>/floorplan C:\dev\health-platform</code>. A bare <code>/floorplan</code> here would try to map the whole <code>C:\dev</code> workspace.</p>
+        </li>
+        <li>
+          <p><strong>Ask for the map.</strong> Send:</p>
+          <div class="code-block">
+            <div class="code-head"><span>Prompt</span><button class="copy-btn" type="button" aria-label="Copy DSH map prompt">Copy</button></div>
+            <pre><code>/floorplan</code></pre>
+          </div>
+          <p>Or write it in plain words: <code>Make me a floorplan of this app.</code></p>
+        </li>
+        <li>
+          <p><strong>Approve the node commands.</strong> DSH may ask for permission to run <code>node</code> scripts. Allow them. The skill scans the code, writes the architecture and descriptions, builds the map, and opens it. A first map can take a few minutes.</p>
+        </li>
+        <li>
+          <p><strong>Open and use the map.</strong> The map is written to <code>C:\dev\health-platform\floorplan\index.html</code> and usually opens on its own. If it does not open, start the map server from the project:</p>
+          <div class="code-block">
+            <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy DSH server command">Copy</button></div>
+            <pre><code>cd C:\dev\health-platform
+node floorplan\serve.mjs --engine dsh</code></pre>
+          </div>
+          <p>Open the URL it prints. The Ask bar runs DSH in headless mode under its read-only file policy. Each new question is saved as a DSH session and a follow-up reuses it. Later, ask DSH to <code>Update the floorplan</code>.</p>
+          <p>On a blueprint, the Ask bar does not offer the Change switch under DSH because the headless output has no JSON schema flag. Use Antigravity if you need Change.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="antigravity">
+      <h2>Antigravity CLI: map crypto-bot-platform</h2>
+      <p>Use Antigravity for the <code>C:\dev\crypto-bot-platform</code> map. The plugin and skill are installed globally.</p>
+      <ol class="steps">
+        <li>
+          <p><strong>Open the project.</strong> In the Antigravity app or IDE, open <code>C:\dev\crypto-bot-platform</code> and start a new chat. Or start the CLI there:</p>
+          <div class="code-block">
+            <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy Antigravity launch command">Copy</button></div>
+            <pre><code>cd C:\dev\crypto-bot-platform
+agy</code></pre>
+          </div>
+          <p>Start a new chat after installing or refreshing the plugin. If the plugin was installed while Antigravity was already running, start a new chat. If <code>/floorplan</code> is still not offered, restart Antigravity.</p>
+        </li>
+        <li>
+          <p><strong>Ask for the map.</strong> Send:</p>
+          <div class="code-block">
+            <div class="code-head"><span>Prompt</span><button class="copy-btn" type="button" aria-label="Copy Antigravity map prompt">Copy</button></div>
+            <pre><code>/floorplan</code></pre>
+          </div>
+          <p>Or write it in plain words: <code>Make me a floorplan of this app.</code></p>
+        </li>
+        <li>
+          <p><strong>Approve the node commands.</strong> Allow the scripts when Antigravity asks. The skill scans the code, writes the architecture and descriptions, builds the map, and opens it. A first map can take a few minutes.</p>
+        </li>
+        <li>
+          <p><strong>Open and use the map.</strong> The map is written to <code>C:\dev\crypto-bot-platform\floorplan\index.html</code>. If it does not open, start the map server from the project:</p>
+          <div class="code-block">
+            <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy Antigravity server command">Copy</button></div>
+            <pre><code>cd C:\dev\crypto-bot-platform
+node floorplan\serve.mjs --engine antigravity</code></pre>
+          </div>
+          <p>Open the URL it prints. The Ask bar uses the cached <code>agy</code> sign-in. It runs in plan mode with file writes denied and only the map's <code>floorplan/query.mjs</code> lookup script allowed in the shell. The Change switch works on blueprints because Antigravity supports structured output. Later, ask Antigravity to <code>Update the floorplan</code>.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="ask">
+      <h2>Ask bar and server</h2>
+      <p>The map server uses the agent that built the map. If that CLI is missing, it falls back through the other agents. You can force one with the server options.</p>
+      <table class="facts">
+        <thead>
+          <tr><th scope="col">Behavior</th><th scope="col">DeepSeek Harness</th><th scope="col">Antigravity</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Ask command</th><td><code>dsh --profile headless</code> with JSON events</td><td><code>agy</code> headless with JSON schema</td></tr>
+          <tr><th scope="row">Read-only guard</th><td>DSH read-only file policy</td><td>Plan mode, writes denied, only <code>floorplan/query.mjs</code> allowed in the shell</td></tr>
+          <tr><th scope="row">Sign-in</th><td>Saved DSH sign-in; the account route is selected when signed in</td><td>Cached <code>agy</code> sign-in</td></tr>
+          <tr><th scope="row">Blueprint Change</th><td>Not offered; no schema flag</td><td>Available</td></tr>
+        </tbody>
+      </table>
+      <p>On a map's project folder, these commands select the engine, point at an unusual CLI, or step through models:</p>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy engine options">Copy</button></div>
+        <pre><code>node floorplan\serve.mjs --engine dsh
+node floorplan\serve.mjs --engine antigravity
+node floorplan\serve.mjs --model deepseek-flash
+node floorplan\serve.mjs --stop</code></pre>
+      </div>
+      <p>Use <code>--dsh &lt;path&gt;</code> or <code>--antigravity &lt;path&gt;</code> when the CLI is installed somewhere unusual. The server listens on <code>127.0.0.1</code> only, usually on port <code>4378</code>. The skill starts it with the map and stops it two hours after the last tab closes. A server you start yourself stays up until you run the <code>--stop</code> command.</p>
+      <p>The skill writes only the project's <code>floorplan\</code> folder, and that folder ignores itself in git. Questions use your own agent account and count toward its usage like any other task. DSH saves each question as a session; Antigravity saves the conversation under the CLI.</p>
+    </section>
+
+    <section id="trouble">
+      <h2>Troubleshooting</h2>
+      <div class="trouble">
+        <h3>The Ask bar says a CLI is missing</h3>
+        <p>Install the CLI, or point the map server at it. For DSH, pass <code>--dsh &lt;path&gt;</code>. For Antigravity, pass <code>--antigravity &lt;path&gt;</code>. The server finds <code>dsh</code> on PATH and <code>agy</code> in common local install locations, including <code>%LOCALAPPDATA%\agy\bin</code> on Windows.</p>
+
+        <h3>DeepSeek Harness reports a missing credential</h3>
+        <p>Sign in to DeepSeek Harness, or give its headless profile a DeepSeek API key. The map server writes a patch at <code>floorplan\.cache\dsh-headless.yaml</code> that enables the saved credential store and picks the account route when you are signed in. For a different provider, set <code>FLOORPLAN_DSH_PROVIDER</code> and <code>FLOORPLAN_DSH_MODEL</code>, or edit the headless profile's own patch.</p>
+
+        <h3>Antigravity asks for authentication</h3>
+        <p>Run <code>agy</code> interactively once to sign in. The Ask bar uses the CLI's cached sign-in, not an open Antigravity app session.</p>
+
+        <h3>The map did not open</h3>
+        <p>Start the server manually for that project. The fallback commands are in the DeepSeek Harness and Antigravity sections. Confirm that <code>floorplan\serve.mjs</code> exists in the project, which means the skill has finished building.</p>
+
+        <h3>The Ask bar uses the wrong agent</h3>
+        <p>Stop the running server and start it with the engine you want:</p>
+        <div class="code-block">
+          <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy engine restart commands">Copy</button></div>
+          <pre><code>cd C:\dev\health-platform
+node floorplan\serve.mjs --stop
+node floorplan\serve.mjs --engine dsh</code></pre>
+        </div>
+        <p>For the crypto project, run the same commands in <code>C:\dev\crypto-bot-platform</code> with <code>--engine antigravity</code>.</p>
+
+        <h3>Antigravity does not list the plugin or skill</h3>
+        <p>Run <code>agy plugin list --json</code>, start a new chat, or restart the app. If the plugin is installed but disabled, run <code>agy plugin enable floorplan</code>.</p>
+
+        <h3>DeepSeek Harness does not show the skill</h3>
+        <p>Confirm that <code>C:\Users\Patrick Collins\.dsh\skills\floorplan\SKILL.md</code> exists, then start a new DSH session. The folder name must be <code>floorplan</code> and the file must be directly inside it.</p>
+
+        <h3><code>agy plugin install</code> reports Access is denied</h3>
+        <p>Retry the install once. Antigravity may still be scanning a previous plugin directory. If it keeps failing, close Antigravity and retry from a terminal.</p>
+
+        <h3>The Change switch is missing</h3>
+        <p>It is only available when the answering agent can hold answers to the map's schema. DSH headless has no schema flag, so its maps offer Ask only. Antigravity maps offer Change on blueprints. For code changes, edit the code in the usual way and ask the agent to update the floorplan.</p>
+      </div>
+    </section>
+
+    <section id="sync">
+      <h2>Sync and updates</h2>
+      <p>The local checkout at <code>C:\dev\floorplan</code> tracks <code>haydenschmitty/floorplan</code> through <code>origin</code>. Commit your DSH and Antigravity changes before pulling upstream. If upstream changes conflict with them, resolve the conflict, finish the rebase, and rerun the tests.</p>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy git sync commands">Copy</button></div>
+        <pre><code>cd C:\dev\floorplan
+git status --short --branch
+git add -A
+git commit -m "Add DeepSeek Harness and Antigravity support"
+git fetch origin
+git rev-list --left-right --count origin/main...main
+git pull --rebase origin main</code></pre>
+      </div>
+      <p>If you do not want to commit yet, stash your work or put it on a branch before you pull. If you host your own fork, add it as a remote and keep the upstream repository for syncing. For example:</p>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy fork remote commands">Copy</button></div>
+        <pre><code>git remote add myfork https://github.com/your-account/floorplan.git
+git push -u myfork main</code></pre>
+      </div>
+      <p>This keeps <code>origin</code> pointing at upstream, so the sync commands above still work.</p>
+      <p>After a pull or edit, refresh both installed snapshots:</p>
+      <div class="code-block">
+        <div class="code-head"><span>PowerShell</span><button class="copy-btn" type="button" aria-label="Copy refresh commands">Copy</button></div>
+        <pre><code>$src = 'C:\dev\floorplan\skills\floorplan'
+$dest = Join-Path $env:USERPROFILE '.dsh\skills\floorplan'
+Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
+Copy-Item $src $dest -Recurse
+agy plugin validate C:\dev\floorplan
+agy plugin install C:\dev\floorplan</code></pre>
+      </div>
+      <p>Then start new DSH and Antigravity sessions. The DSH skill and Antigravity plugin are snapshots of the checkout, so edit <code>C:\dev\floorplan</code> and refresh the copies rather than editing the installed files. Run <code>node --test</code> after code changes and <code>agy plugin validate C:\dev\floorplan</code> after manifest changes.</p>
+    </section>
+
+    <section id="checklist">
+      <h2>Run checklist</h2>
+      <p>Use this when you run the two maps for real. The ticks are kept in this browser only.</p>
+      <div class="check-wrap">
+        <div class="progress-row">
+          <span id="check-progress" aria-live="polite">0 of 8 done</span>
+          <div class="progress" role="progressbar" aria-label="Run checklist progress" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="check-fill"></span></div>
+          <span class="check-actions"><button type="button" class="text-btn" id="reset-checklist">Reset checklist</button></span>
+        </div>
+        <div class="check-fields">
+          <fieldset>
+            <legend>DeepSeek Harness path</legend>
+            <label><input type="checkbox" data-check="dsh-open"><span>Open a DSH session in <code>C:\dev\health-platform</code>, or send <code>/floorplan C:\dev\health-platform</code> from another session.</span></label>
+            <label><input type="checkbox" data-check="dsh-run"><span>Send <code>/floorplan</code> and approve the node commands.</span></label>
+            <label><input type="checkbox" data-check="dsh-map"><span>Open the map, or start <code>floorplan\serve.mjs --engine dsh</code>.</span></label>
+            <label><input type="checkbox" data-check="dsh-ask"><span>Ask one question in the Ask bar.</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Antigravity path</legend>
+            <label><input type="checkbox" data-check="agy-open"><span>Open <code>C:\dev\crypto-bot-platform</code> in Antigravity, or run <code>agy</code> there.</span></label>
+            <label><input type="checkbox" data-check="agy-run"><span>Start a new chat, send <code>/floorplan</code>, and approve the node commands.</span></label>
+            <label><input type="checkbox" data-check="agy-map"><span>Open the map, or start <code>floorplan\serve.mjs --engine antigravity</code>.</span></label>
+            <label><input type="checkbox" data-check="agy-ask"><span>Ask one question in the Ask bar.</span></label>
+          </fieldset>
+        </div>
+      </div>
+    </section>
+
+    <section id="reference">
+      <h2>Reference</h2>
+      <ul class="ref-list">
+        <li><a href="dsh.md">Floorplan in DeepSeek Harness</a> for the full setup and Ask bar details.</li>
+        <li><a href="antigravity.md">Floorplan in Antigravity</a> for the plugin, skill and permission details.</li>
+        <li><a href="development.md">Developing Floorplan</a> for the repository layout, tests and release steps.</li>
+        <li><a href="is-it-safe.md">Is it safe to install?</a> for what runs on your computer and how the checksums work.</li>
+        <li><a href="../README.md">Floorplan README</a> for the project overview.</li>
+        <li><a href="https://github.com/haydenschmitty/floorplan">haydenschmitty/floorplan on GitHub</a> for upstream.</li>
+      </ul>
+    </section>
+
+    <footer class="page-footer">
+      <p>Floorplan is MIT licensed. This guide lives at <code>C:\dev\floorplan\docs\dsh-and-agy-howto.html</code> and is part of the local fork. <a href="#main">Back to top</a></p>
+    </footer>
+  </main>
+</div>
+<div id="copy-live" class="visually-hidden" aria-live="polite"></div>
+<script>
+(() => {
+  'use strict';
+
+  const live = document.getElementById('copy-live');
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      area.remove();
+      if (copied) resolve(); else reject(new Error('copy failed'));
+    });
+  }
+
+  document.querySelectorAll('.code-block').forEach((block) => {
+    const button = block.querySelector('.copy-btn');
+    const code = block.querySelector('pre code');
+    if (!button || !code) return;
+    button.addEventListener('click', async () => {
+      const label = button.textContent;
+      try {
+        await copyText(code.textContent || '');
+        button.textContent = 'Copied';
+        button.classList.add('copied');
+        live.textContent = 'Command copied to the clipboard.';
+        window.setTimeout(() => {
+          button.textContent = label;
+          button.classList.remove('copied');
+        }, 1500);
+      } catch {
+        button.textContent = 'Copy failed';
+        live.textContent = 'The browser refused the copy. Select the command and copy it manually.';
+        window.setTimeout(() => { button.textContent = label; }, 1800);
+      }
+    });
+  });
+
+  const tocLinks = Array.from(document.querySelectorAll('.toc a'));
+  const sections = tocLinks.map((link) => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+
+  function setActive(hash) {
+    tocLinks.forEach((link) => {
+      const on = link.getAttribute('href') === hash;
+      link.classList.toggle('is-active', on);
+      if (on) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  if (sections.length) {
+    setActive(location.hash || '#quick');
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive('#' + visible.target.id);
+      }, { rootMargin: '-12% 0px -68% 0px', threshold: [0, 0.1, 0.5] });
+      sections.forEach((section) => observer.observe(section));
+    }
+  }
+
+  const key = 'floorplan-dsh-agy-checklist-v1';
+  const boxes = Array.from(document.querySelectorAll('input[data-check]'));
+  const progressText = document.getElementById('check-progress');
+  const progressFill = document.getElementById('check-fill');
+  const progressBar = progressText ? progressText.parentElement.querySelector('[role="progressbar"]') : null;
+
+  function readState() {
+    try { return JSON.parse(localStorage.getItem(key) || '{}'); } catch { return {}; }
+  }
+
+  function writeState(state) {
+    try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
+  }
+
+  function updateProgress() {
+    const total = boxes.length;
+    const done = boxes.filter((box) => box.checked).length;
+    if (progressText) progressText.textContent = `${done} of ${total} done`;
+    if (progressFill) progressFill.style.width = total ? `${(done / total) * 100}%` : '0%';
+    if (progressBar) {
+      progressBar.setAttribute('aria-valuenow', String(done));
+      progressBar.setAttribute('aria-valuemax', String(total));
+    }
+  }
+
+  if (boxes.length) {
+    const saved = readState();
+    boxes.forEach((box) => {
+      const id = box.getAttribute('data-check');
+      if (Object.prototype.hasOwnProperty.call(saved, id)) box.checked = !!saved[id];
+      box.addEventListener('change', () => {
+        const state = readState();
+        state[id] = box.checked;
+        writeState(state);
+        updateProgress();
+      });
+    });
+    updateProgress();
+    const reset = document.getElementById('reset-checklist');
+    if (reset) reset.addEventListener('click', () => {
+      boxes.forEach((box) => { box.checked = false; });
+      try { localStorage.removeItem(key); } catch {}
+      updateProgress();
+    });
+  }
+})();
+</script>
+</body>
+</html>

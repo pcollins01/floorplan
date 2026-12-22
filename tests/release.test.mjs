@@ -36,6 +36,15 @@ test('the Codex marketplace lists this plugin, from this repo', () => {
   assert.deepEqual(entry.source, { source: 'local', path: './' });
 });
 
+test('the Antigravity plugin matches the Claude Code plugin and points at the same skill', () => {
+  const antigravity = readJson(path.join(REPO, '.antigravity-plugin', 'plugin.json'));
+  assert.equal(antigravity.name, plugin.name);
+  assert.equal(antigravity.version, plugin.version, '.antigravity-plugin/plugin.json version');
+  assert.equal(antigravity.displayName, 'Floorplan');
+  assert.ok(fs.existsSync(path.join(REPO, 'skills', plugin.name, 'SKILL.md')));
+  assert.ok(fs.existsSync(path.join(REPO, antigravity.logo)), `logo: ${antigravity.logo}`);
+});
+
 test('the README version badge matches plugin.json', () => {
   assert.match(read('README.md'), new RegExp(`badge/version-${plugin.version.replaceAll('.', '\\.')}-`));
 });

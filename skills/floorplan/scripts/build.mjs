@@ -650,8 +650,8 @@ fs.writeFileSync(path.join(outDir, 'index.html'), html);
 // (and without the reasons on dismissed health issues, which are notes to self)
 const sharedHealth = graph.health?.dismissed ? { ...graph.health, dismissed: graph.health.dismissed.map(({ reason, ...d }) => d) } : graph.health;
 if (args.artifact) fs.writeFileSync(path.join(outDir, 'artifact.html'), page({ ...graph, ...(sharedHealth ? { health: sharedHealth } : {}), meta: { ...graph.meta, root: null, agent: 'claude' } }));
-// Self-contained helpers next to the map: ask questions through the Claude Code CLI or Codex (serve.mjs)
-// and the graph lookups it hands to them (query.mjs). They need only Node, not this skill.
+// Self-contained helpers next to the map: ask questions through the agent's CLI (serve.mjs) and the graph
+// lookups it hands to it (query.mjs). They need only Node, not this skill.
 fs.writeFileSync(path.join(outDir, 'query.mjs'), `${graphQuery}
 // ---- cli ----
 ${fs.readFileSync(path.join(SKILL_DIR, 'assets', 'query-cli.mjs'), 'utf8')}`);
@@ -685,10 +685,12 @@ if (graph.screens?.length) report.push(`SCREENS  ${graph.screens.length} detecte
 report.push(graph.recent
   ? `RECENT WORK  ${graph.recent.items.length} card(s) highlighted across ${graph.recent.tasks.length} task(s)`
   : `RECENT WORK  none highlighted${fs.existsSync(recentFile) ? '' : ' (no recent-work.json)'}`);
-// point future Claude Code sessions in this project at the map. Codex has no personal, uncommitted
-// equivalent (AGENTS.md is shared with the team), so a map built by Codex leaves the project's notes alone,
-// and so does a map made without an agent session. Unattended mode never writes outside the map folder.
-if (agent === 'codex') report.push('AGENT  Codex: questions on the map run through Codex');
+// point future Claude Code sessions in this project at the map. Codex, DeepSeek Harness and Antigravity
+// have no personal, uncommitted equivalent (AGENTS.md is shared with the team), so a map they build
+// leaves the project's notes alone, and so does a map made without an agent session. Unattended mode
+// never writes outside the map folder.
+const AGENT_LABELS = { codex: 'Codex', dsh: 'DeepSeek Harness', antigravity: 'Antigravity' };
+if (AGENT_LABELS[agent]) report.push(`AGENT  ${AGENT_LABELS[agent]}: questions on the map run through ${AGENT_LABELS[agent]}`);
 if (agent === 'none') report.push("AGENT  none: made without an agent session, so the map's prompts don't name one");
 let claudeNote = null;
 if (scan.blueprint) report.push('BLUEPRINT  planned, not built yet: drawn from floorplan/plan.json');
